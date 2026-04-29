@@ -1,0 +1,15 @@
+# Python environment and cache
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Mac OS system files
+.DS_Store
+
+# IDE configurations
+.vscode/
+
+# We will add AWS environment variables here later
+.env
