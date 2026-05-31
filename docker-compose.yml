@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: health_portfolio
+      POSTGRES_USER: db_admin
+      POSTGRES_PASSWORD: portfolio2026
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  web:
+    build: .
+    command: bash -c "python manage.py collectstatic --noinput && python manage.py migrate && gunicorn portfolio_core.wsgi:application --bind 0.0.0.0:8000"
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    environment:
+      - DB_HOST=db
+
+  # --- NEW: The FastAPI Microservice ---
+  api:
+    build: ./data_api
+    ports:
+      # Map Mac's port 8001 to the container's port 8000
+      - "8001:8000"
+    volumes:
+      - ./data_api:/app
+
+volumes:
+  postgres_data:

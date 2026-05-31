@@ -12,7 +12,89 @@
     <div class="container mt-5">
         <h1 class="mb-4 text-primary">Clinical Research Dashboard</h1>
         <p class="lead">An overview of active clinical trials from the PostgreSQL database.</p>
+        <div class="mb-4">
+            <a href="{% url 'research:biomarker_analysis' %}" class="btn btn-success shadow-sm">
+                🔬 Run Biomarker Analysis
+            </a>
+        </div>
 
+        <!-- ADVANCED SEARCH & FILTER ENGINE -->
+        <div class="card shadow-sm mb-4 bg-white border-0">
+            <div class="card-body">
+                <form method="GET" action="{% url 'research:study_list' %}" class="row g-3 align-items-center">
+                    
+                    <!-- Keyword Search -->
+                    <div class="col-md-5">
+                        <label class="visually-hidden">Search</label>
+                        <input type="text" name="q" class="form-control" placeholder="Search by Trial ID or Title..." value="{{ search_query }}">
+                    </div>
+
+                    <!-- Phase Dropdown -->
+                    <div class="col-md-3">
+                        <select name="phase" class="form-select">
+                            <option value="">All Phases</option>
+                            <option value="Phase 1" {% if phase_filter == 'Phase 1' %}selected{% endif %}>Phase 1</option>
+                            <option value="Phase 2" {% if phase_filter == 'Phase 2' %}selected{% endif %}>Phase 2</option>
+                            <option value="Phase 3" {% if phase_filter == 'Phase 3' %}selected{% endif %}>Phase 3</option>
+                            <option value="Phase 4" {% if phase_filter == 'Phase 4' %}selected{% endif %}>Phase 4</option>
+                        </select>
+                        </select>
+                    </div>
+
+                    <!-- Status Dropdown -->
+                    <div class="col-md-3">
+                        <select name="status" class="form-select">
+                            <option value="">All Statuses</option>
+                            <option value="Recruiting" {% if status_filter == 'Recruiting' %}selected{% endif %}>Recruiting</option>
+                            <option value="Completed" {% if status_filter == 'Completed' %}selected{% endif %}>Completed</option>
+                            <option value="Review Needed" {% if status_filter == 'Review Needed' %}selected{% endif %}>Review Needed</option>
+                        </select>
+                    </div>
+
+                    <!-- Submit & Clear Buttons -->
+                    <div class="col-md-1 d-grid">
+                        <button type="submit" class="btn btn-primary">Filter</button>
+                    </div>
+                </form>
+                
+                <!-- Helper link to clear all filters if a search is active -->
+                {% if search_query or phase_filter or status_filter %}
+                    <div class="mt-2 text-end">
+                        <a href="{% url 'research:study_list' %}" class="text-danger text-decoration-none small">Clear Filters &times;</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="row mb-5">
+            <!-- Pie Chart for Phases -->
+            <!-- Pie Chart for Phases -->
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-white">
+                        <h6 class="mb-0 text-muted">Trials by Phase</h6>
+                    </div>
+                    <!-- ADDED THE STYLE HERE -->
+                    <div class="card-body" style="position: relative; height: 300px;">
+                        <canvas id="phaseChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Bar Chart for Statuses -->
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-white">
+                        <h6 class="mb-0 text-muted">Trials by Recruitment Status</h6>
+                    </div>
+                    <!-- ADDED THE STYLE HERE -->
+                    <div class="card-body" style="position: relative; height: 300px;">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        
         <div class="row">
             
             {% for study in studies %}
@@ -50,5 +132,53 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Script to render the charts using data passed from Django -->
+    <script>
+        // Use the 'safe' filter so Django doesn't escape the JSON brackets
+        const phaseLabels = {{ phase_labels|safe }};
+        const phaseCounts = {{ phase_counts|safe }};
+        const statusLabels = {{ status_labels|safe }};
+        const statusCounts = {{ status_counts|safe }};
+
+
+        // Render the Phase Doughnut Chart
+        const phaseCtx = document.getElementById('phaseChart').getContext('2d');
+        new Chart(phaseCtx, {
+            type: 'doughnut',
+            data: {
+                labels: phaseLabels,
+                datasets: [{
+                    data: phaseCounts,
+                    // Modern, professional color palette
+                    backgroundColor: ['#0d6efd', '#198754', '#ffc107', '#dc3545'],
+                    borderWidth: 1
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+
+        // Render the Status Bar Chart
+        const statusCtx = document.getElementById('statusChart').getContext('2d');
+        new Chart(statusCtx, {
+            type: 'bar',
+            data: {
+                labels: statusLabels,
+                datasets: [{
+                    label: 'Number of Trials',
+                    data: statusCounts,
+                    backgroundColor: '#6f42c1',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                }
+            }
+        });
+    </script>
 </body>
 </html>

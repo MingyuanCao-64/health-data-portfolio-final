@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biomarker Analysis | Health Data</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <div class="container mt-5">
+        <!-- Navigation Link Back to Dashboard -->
+        <a href="{% url 'research:study_list' %}" class="btn btn-outline-secondary mb-4">&larr; Back to Dashboard</a>
+        
+        <h2 class="mb-4 text-primary">Biomarker Efficacy Simulator</h2>
+        <p class="text-muted">Enter patient data below. This form connects directly to our high-performance Python FastAPI microservice to calculate predicted drug efficacy.</p>
+
+        <div class="row">
+            <!-- The Input Form -->
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">Patient Data Input</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST" action="">
+                            {% csrf_token %}
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Select Clinical Trial</label>
+                                <select name="nct_id" class="form-select" required>
+                                    <option value="">-- Choose a study --</option>
+                                    {% for study in studies %}
+                                        <option value="{{ study.nct_id }}">{{ study.nct_id }} - {{ study.title|truncatechars:40 }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Patient Age</label>
+                                <input type="number" name="patient_age" class="form-control" required min="1" max="120">
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Biomarker Expression Level (0.0 to 10.0)</label>
+                                <input type="number" step="0.1" name="biomarker_level" class="form-control" required min="0" max="10">
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100">Run FastAPI Analysis</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- The Results Panel -->
+            <div class="col-md-6">
+                <!-- If there is an error -->
+                {% if error_message %}
+                    <div class="alert alert-danger shadow-sm">
+                        <strong>System Error:</strong><br>
+                        {{ error_message }}
+                    </div>
+                {% endif %}
+
+                <!-- If FastAPI returns a successful result -->
+                {% if api_result %}
+                    <div class="card shadow-sm border-success">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0">FastAPI Analysis Results</h5>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-group list-group-flush mb-3">
+                                <li class="list-group-item"><strong>Trial ID:</strong> {{ api_result.nct_id }}</li>
+                                <li class="list-group-item"><strong>Input Level:</strong> {{ api_result.input_expression_level }}</li>
+                                <li class="list-group-item">
+                                    <strong>Calculated Efficacy Score:</strong> 
+                                    <span class="text-primary fw-bold">{{ api_result.predicted_efficacy_score }} / 1.000</span>
+                                </li>
+                            </ul>
+                            
+                            <!-- Dynamic UI based on the recommendation string -->
+                            {% if api_result.recommendation == "High Priority" %}
+                                <div class="alert alert-success text-center mb-0">
+                                    <strong>Recommendation:</strong> {{ api_result.recommendation }}
+                                </div>
+                            {% else %}
+                                <div class="alert alert-warning text-center mb-0">
+                                    <strong>Recommendation:</strong> {{ api_result.recommendation }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% else %}
+                    <!-- Default state before form submission -->
+                    <div class="card shadow-sm text-center py-5 text-muted bg-white border-0">
+                        <p class="mb-0">Awaiting data payload...</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
